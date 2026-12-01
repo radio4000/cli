@@ -4,17 +4,36 @@ import * as config from '../../lib/config.js'
 import {parse} from '../../utils.js'
 
 export default {
-	description: 'Authenticate with Radio4000 using email OTP',
+	description:
+		'Authenticate with Radio4000 using email OTP, or a password for scripts',
 
 	options: {
 		email: {
 			type: 'string',
 			description: 'Email address to authenticate with'
+		},
+		password: {
+			type: 'string',
+			description: 'Sign in with a password instead of an emailed code'
 		}
 	},
 
 	async run(argv) {
 		const {values} = parse(argv, this.options)
+
+		if (values.password) {
+			const {data, error} = await sdk.supabase.auth.signInWithPassword({
+				email: values.email,
+				password: values.password
+			})
+			if (error || !data.session) {
+				console.error(`Error: ${error?.message || 'No session'}`)
+				return JSON.stringify({success: false, error: error?.message})
+			}
+			await config.update({auth: {session: data.session}})
+			console.error(`Authenticated as ${data.session.user.email}`)
+			return JSON.stringify({success: true})
+		}
 
 		const rl = createInterface({
 			input: process.stdin,
@@ -98,5 +117,9 @@ export default {
 		}
 	},
 
-	examples: ['r4 auth login', 'r4 auth login --email "you@example.com"']
+	examples: [
+		'r4 auth login',
+		'r4 auth login --email "you@example.com"',
+		'r4 auth login --email "$EMAIL" --password "$PASSWORD"'
+	]
 }

@@ -20,7 +20,8 @@ r4 download ko002                                     # downloads to ./ko002/
 r4 download ko002 --base-url https://cdn.example.com  # absolute URLs in download.json
 r4 download ko002 --backup-file                       # only write download.json, no download
 r4 search "ambient"
-r4 auth login
+r4 auth login                                        # emailed code
+r4 auth login --email you@example.com --password "$PW"  # for scripts
 r4 channel create radio123 --name "Radio 123"
 r4 track create --channel radio123 --title "Song" --url "https://youtube.com/..."
 r4 track update <id> --title "Updated song"
