@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `r4 track list` without `--channel` lists the newest tracks across all public channels (10 by default, at most 1000)
+- `r4 track list --sort added` orders by when tracks were added to their channel and adds `added_at`; `--sort created` stays the default
+
 ## 2.4.0
 
 - `r4 auth login --password` signs in without a prompt, for scripts
