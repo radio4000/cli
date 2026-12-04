@@ -14,6 +14,7 @@ Here's a quick overview:
 r4 channel list --limit 10
 r4 channel list --sort created --limit 5           # Newest channels
 r4 channel view ko002
+r4 track list --sort added --limit 1                  # Latest track added to any public channel
 r4 track list --channel ko002
 r4 track list --channel ko002 --tag jazz,ambient
 r4 download ko002                                     # downloads to ./ko002/
@@ -35,6 +36,8 @@ r4 track list --channel ko002 --format sql | sqlite3 my.db
 ```
 
 Most commands support a  `--format` flag to print human-readable text, json or SQL.
+
+Without `--channel`, `r4 track list` reads all public channels and returns 10 tracks unless you pass `--limit` (at most 1000). `--sort created` (the default) orders by when a track was made; `--sort added` by when it was added to its channel, and adds `added_at`.
 
 > For the `r4 download` command to work, make sure [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) is installed.
 
