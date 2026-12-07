@@ -115,9 +115,26 @@ const trackColumns =
 	'id,title,url,description,discogs_url,tags,mentions,duration,playback_error,provider,media_id,created_at,updated_at'
 
 /**
+ * Throws unless limit is undefined or a whole number from 1, at most
+ * catalogLimit.max when global (no --channel).
+ */
+export function checkTrackLimit(limit, global) {
+	if (limit === undefined) return
+	const max = global ? catalogLimit.max : Infinity
+	if (!Number.isInteger(limit) || limit < 1 || limit > max) {
+		throw new Error(
+			global
+				? `--limit must be a whole number from 1 to ${max} without --channel`
+				: '--limit must be a whole number from 1'
+		)
+	}
+}
+
+/**
  * Tracks, newest first. With channelSlugs, those channels' tracks; without,
  * the public catalog. Channels the reader can't see (quarantined) are left
- * out by the database.
+ * out by the database. Both sorts work either way: with channelSlugs,
+ * created is the existing channel listing, added reads the links.
  * @param {{channelSlugs?: string[], limit?: number, sort?: 'created' | 'added'}} options
  */
 export async function listTracks(options = {}) {
@@ -127,16 +144,7 @@ export async function listTracks(options = {}) {
 	}
 	const global = !channelSlugs?.length
 	const limit = options.limit ?? (global ? catalogLimit.default : undefined)
-	if (limit !== undefined) {
-		const max = global ? catalogLimit.max : Infinity
-		if (!Number.isInteger(limit) || limit < 1 || limit > max) {
-			throw new Error(
-				global
-					? `--limit must be a whole number from 1 to ${max} without --channel`
-					: '--limit must be a whole number from 1'
-			)
-		}
-	}
+	checkTrackLimit(limit, global)
 	if (global) {
 		return sort === 'added'
 			? listAddedTracks({limit})

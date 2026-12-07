@@ -1,9 +1,16 @@
-import {catalogLimit, listTracks, trackSorts} from '../../lib/data.js'
+import {
+	catalogLimit,
+	checkTrackLimit,
+	listTracks,
+	trackSorts
+} from '../../lib/data.js'
 import {toJSON, trackToM3U, trackToSQL} from '../../lib/formatters.js'
 import {filterTracksByTags} from '../../lib/tags.js'
 import {parse} from '../../utils.js'
 
-function formatTrackSummary(tracks, limit) {
+// showSource adds which channel and when, for lists that mix channels or
+// order by when a track was added. Otherwise the output is as before.
+function formatTrackSummary(tracks, limit, showSource) {
 	const totalCount = tracks.length
 	const displayLimit = limit || 10
 	const displayTracks = tracks.slice(0, displayLimit)
@@ -21,13 +28,15 @@ function formatTrackSummary(tracks, limit) {
 		}
 
 		displayTracks.forEach((track) => {
-			// Title, description, url, then which channel and when
-			const when = track.added_at
-				? `added ${track.added_at}`
-				: `created ${track.created_at}`
-			lines.push(
-				`${track.title}\n${track.description}\n  ${track.url}\n  @${track.slug}, ${when}`
-			)
+			// Format single track inline (title + description + url)
+			let line = `${track.title}\n${track.description}\n  ${track.url}`
+			if (showSource || track.added_at) {
+				const when = track.added_at
+					? `added ${track.added_at}`
+					: `created ${track.created_at}`
+				line += `\n  @${track.slug}, ${when}`
+			}
+			lines.push(line)
 		})
 	}
 
@@ -48,7 +57,8 @@ export default {
 		tag: {
 			type: 'string',
 			multiple: true,
-			description: 'Filter by tag(s) (comma-separated or multiple --tag flags)'
+			description:
+				'Filter by tag(s) (comma-separated or multiple --tag flags). Needs --channel'
 		},
 		'match-all': {
 			type: 'boolean',
@@ -58,11 +68,11 @@ export default {
 		sort: {
 			type: 'string',
 			default: 'created',
-			description: `Newest first by: ${trackSorts.join(', ')}. created is when the track was made; added is when it was added to its channel (adds added_at)`
+			description: `Newest first by: ${trackSorts.join(', ')}, with or without --channel. created is when the track was made; added is when it was added to its channel (adds added_at)`
 		},
 		limit: {
 			type: 'number',
-			description: `Limit number of results (without --channel: default ${catalogLimit.default}, max ${catalogLimit.max})`
+			description: `Limit number of results, a whole number from 1 (without --channel: default ${catalogLimit.default}, max ${catalogLimit.max})`
 		},
 		format: {
 			type: 'string',
@@ -95,6 +105,8 @@ export default {
 				'--tag needs --channel. To search all channels: r4 search #tag'
 			)
 		}
+		// Checked here too: with --tag the limit is applied after filtering
+		checkTrackLimit(values.limit, channelSlugs.length === 0)
 
 		// Fetch all tracks from channel(s), don't apply limit yet if filtering by tags
 		let tracks = await listTracks({
@@ -123,7 +135,7 @@ export default {
 
 		// Format based on requested format
 		if (format === 'text') {
-			return formatTrackSummary(tracks, values.limit)
+			return formatTrackSummary(tracks, values.limit, channelSlugs.length === 0)
 		}
 		if (format === 'sql') {
 			return trackToSQL(tracks)
