@@ -83,8 +83,7 @@ Usage: r4 <command> [options]       (add --help to any command)
 Examples:
        r4 channel list --limit 10                        # Discover channels
        r4 channel view ko002                             # View a channel
-       r4 track list --channel ko002                     # List its tracks
-       r4 track list --sort added --limit 1              # Latest track added to R4
+       r4 track list --channel ko002 --sort added --limit 2  # Its latest additions
        r4 track list --channel ko002 | jq '.[].title'    # Pipe to jq
        r4 download ko002 --output ~/Music                # Download tracks
        r4 channel create myradio --name "My Radio"       # Create your own

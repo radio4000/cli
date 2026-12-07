@@ -8,8 +8,6 @@ import {toJSON, trackToM3U, trackToSQL} from '../../lib/formatters.js'
 import {filterTracksByTags} from '../../lib/tags.js'
 import {parse} from '../../utils.js'
 
-// showSource adds which channel and when, for lists that mix channels or
-// order by when a track was added. Otherwise the output is as before.
 function formatTrackSummary(tracks, limit, showSource) {
 	const totalCount = tracks.length
 	const displayLimit = limit || 10
@@ -105,7 +103,6 @@ export default {
 				'--tag needs --channel. To search all channels: r4 search #tag'
 			)
 		}
-		// Checked here too: with --tag the limit is applied after filtering
 		checkTrackLimit(values.limit, channelSlugs.length === 0)
 
 		// Fetch all tracks from channel(s), don't apply limit yet if filtering by tags

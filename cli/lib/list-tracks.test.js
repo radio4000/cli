@@ -40,8 +40,8 @@ const track = (id, created_at) => ({
 test('--channel text output is unchanged: no channel or date line', async () => {
 	fakeDatabase([
 		[
-			track('a', '2026-01-01T00:00:00+00:00'),
-			track('b', '2026-01-02T00:00:00+00:00')
+			track('b', '2026-01-02T00:00:00+00:00'),
+			track('a', '2026-01-01T00:00:00+00:00')
 		]
 	])
 	const out = await trackList.run(['--channel', 'oskar', '--format', 'text'])
