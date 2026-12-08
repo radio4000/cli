@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `r4 track list` works without `--channel` (10 latest unless `--limit`), adds `--sort created|updated`, and no longer stops at 4000 tracks
+
 ## 2.4.0
 
 - `r4 auth login --password` signs in without a prompt, for scripts

@@ -5,8 +5,6 @@ import {channelSchema, trackSchema} from './schema.js'
 
 // ===== HELPERS =====
 
-const takeMaybe = (limit) => (items) => (limit ? items.slice(0, limit) : items)
-
 const channelNotFound = (slugs) => {
 	const error = new Error(
 		`Channel${slugs.length > 1 ? 's' : ''} not found: ${slugs.join(', ')}`
@@ -99,15 +97,39 @@ export async function createChannelBackup(slug) {
 
 // ===== TRACK OPERATIONS =====
 
-export async function listTracks(options = {}) {
-	const {channelSlugs, limit: maxItems} = options
+/**
+ * Tracks of the given channels, or the 10 latest of all channels, by a column
+ * of the channel_tracks view, descending.
+ * @param {{channelSlugs?: string[], limit?: number, sort?: string}} options
+ */
+export async function listTracks({
+	channelSlugs = [],
+	limit,
+	sort = 'created_at'
+} = {}) {
+	const global = channelSlugs.length === 0
+	if (global) limit ??= 10
+	else await requireChannels(channelSlugs)
 
-	if (!channelSlugs?.length) {
-		throw new Error(
-			'channelSlugs required. Specify at least one channel to list tracks from.'
-		)
+	const pageSize = 1000
+	const max = limit ?? Infinity
+	const tracks = []
+	for (let from = 0; from < max; from += pageSize) {
+		const to = Math.min(from + pageSize, max) - 1
+		let query = sdk.supabase.from('channel_tracks').select()
+		if (!global) query = query.in('slug', channelSlugs)
+		const {data, error} = await query
+			.order(sort, {ascending: false})
+			.order('id', {ascending: false})
+			.range(from, to)
+		if (error) throw error
+		tracks.push(...data.map((row) => trackSchema.parse(row)))
+		if (data.length <= to - from) break
 	}
+	return tracks
+}
 
+async function requireChannels(channelSlugs) {
 	const missing = []
 	await Promise.all(
 		channelSlugs.map(async (slug) => {
@@ -116,18 +138,6 @@ export async function listTracks(options = {}) {
 		})
 	)
 	if (missing.length) throw channelNotFound(missing)
-
-	const rawTracks = await Promise.all(
-		channelSlugs.map(async (slug) => {
-			const {data, error} = await sdk.channels.readChannelTracks(slug)
-			if (error) throw error
-			return data
-		})
-	).then((results) => results.flat())
-
-	const tracks = rawTracks.map((t) => trackSchema.parse(t))
-	tracks.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-	return takeMaybe(maxItems)(tracks)
 }
 
 export async function getTrack(id) {

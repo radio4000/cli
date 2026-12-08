@@ -11,10 +11,10 @@ r4 help
 Here's a quick overview:
 
 ```bash
-r4 channel list --limit 10
-r4 channel list --sort created --limit 5           # Newest channels
+r4 channel list --sort created --limit 5
 r4 channel view ko002
-r4 track list --channel ko002
+r4 track list --limit 10
+r4 track list --channel ko002 --limit 20
 r4 track list --channel ko002 --tag jazz,ambient
 r4 download ko002                                     # downloads to ./ko002/
 r4 download ko002 --base-url https://cdn.example.com  # absolute URLs in download.json
@@ -35,6 +35,8 @@ r4 track list --channel ko002 --format sql | sqlite3 my.db
 ```
 
 Most commands support a  `--format` flag to print human-readable text, json or SQL.
+
+`r4 track list` lists tracks of the channels given with `--channel`, or of all channels without it. `--limit` caps the count (10 by default without `--channel`). `--sort created` (default) or `--sort updated` orders newest first. `--tag` needs `--channel`.
 
 > For the `r4 download` command to work, make sure [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) is installed.
 

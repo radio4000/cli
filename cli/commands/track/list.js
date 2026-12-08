@@ -3,7 +3,10 @@ import {toJSON, trackToM3U, trackToSQL} from '../../lib/formatters.js'
 import {filterTracksByTags} from '../../lib/tags.js'
 import {parse} from '../../utils.js'
 
-function formatTrackSummary(tracks, limit) {
+// --sort value: column of the channel_tracks view, like r4 channel list
+const sorts = {created: 'created_at', updated: 'updated_at'}
+
+function formatTrackSummary(tracks, limit, sort) {
 	const totalCount = tracks.length
 	const displayLimit = limit || 10
 	const displayTracks = tracks.slice(0, displayLimit)
@@ -21,8 +24,11 @@ function formatTrackSummary(tracks, limit) {
 		}
 
 		displayTracks.forEach((track) => {
-			// Format single track inline (title + description + url)
-			lines.push(`${track.title}\n${track.description}\n  ${track.url}`)
+			let line = `${track.title}\n${track.description}\n  ${track.url}`
+			if (sort) {
+				line += `\n  @${track.slug}, ${sort} ${track[sort]}`
+			}
+			lines.push(line)
 		})
 	}
 
@@ -31,27 +37,34 @@ function formatTrackSummary(tracks, limit) {
 
 export default {
 	description:
-		'List tracks for specified channel(s), optionally filtered by tags',
+		'List tracks of channel(s), or of all channels without --channel',
 
 	options: {
 		channel: {
 			type: 'string',
 			multiple: true,
-			description: 'Channel slug(s) to list tracks from (required)'
+			description: 'Channel slug(s) to list tracks from (default: all channels)'
 		},
 		tag: {
 			type: 'string',
 			multiple: true,
-			description: 'Filter by tag(s) (comma-separated or multiple --tag flags)'
+			description:
+				'Filter by tag(s) (comma-separated or multiple --tag flags). Needs --channel'
 		},
 		'match-all': {
 			type: 'boolean',
 			default: false,
 			description: 'Require all tags instead of any tag'
 		},
+		sort: {
+			type: 'string',
+			default: 'created',
+			description: `Newest first by: ${Object.keys(sorts).join(', ')}`
+		},
 		limit: {
 			type: 'number',
-			description: 'Limit number of results'
+			description:
+				'Limit number of results, a whole number from 1 (default without --channel: 10)'
 		},
 		format: {
 			type: 'string',
@@ -63,28 +76,32 @@ export default {
 	async run(argv) {
 		const {values} = parse(argv, this.options)
 
-		if (!values.channel || values.channel.length === 0) {
-			throw new Error('--channel is required')
-		}
-
-		const channelSlugs = Array.isArray(values.channel)
-			? values.channel
-			: [values.channel]
+		const channelSlugs = values.channel ?? []
 
 		// Default to text for TTY (human), json when piped (machine)
 		const isTTY = Boolean(process.stdout.isTTY)
 		const format = values.format || (isTTY ? 'text' : 'json')
 
-		const tags = values.tag
-			? Array.isArray(values.tag)
-				? values.tag
-				: [values.tag]
-			: null
+		const tags = values.tag ?? null
 		const matchAll = values['match-all'] || false
+		if (tags && channelSlugs.length === 0) {
+			throw new Error(
+				'--tag needs --channel. To search all channels: r4 search #tag'
+			)
+		}
+		const sort = sorts[values.sort]
+		if (!sort) {
+			throw new Error(`--sort must be one of: ${Object.keys(sorts).join(', ')}`)
+		}
+		const {limit} = values
+		if (limit !== undefined && !(Number.isInteger(limit) && limit >= 1)) {
+			throw new Error('--limit must be a whole number from 1')
+		}
 
 		// Fetch all tracks from channel(s), don't apply limit yet if filtering by tags
 		let tracks = await listTracks({
 			channelSlugs,
+			sort,
 			limit: tags ? undefined : values.limit
 		})
 
@@ -108,7 +125,11 @@ export default {
 
 		// Format based on requested format
 		if (format === 'text') {
-			return formatTrackSummary(tracks, values.limit)
+			return formatTrackSummary(
+				tracks,
+				values.limit,
+				channelSlugs.length === 0 && sort
+			)
 		}
 		if (format === 'sql') {
 			return trackToSQL(tracks)
@@ -120,6 +141,8 @@ export default {
 	},
 
 	examples: [
+		'r4 track list --limit 20',
+		'r4 track list --sort updated --limit 20',
 		'r4 track list --channel ko002',
 		'r4 track list --channel ko002 --limit 20',
 		'r4 track list --channel ko002 --format json',

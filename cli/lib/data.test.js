@@ -75,6 +75,19 @@ describe('listTracks', () => {
 		expect(tracks.every((tr) => tr.slug === '-songs')).toBe(true)
 	})
 
+	test('without channels, the 10 latest of all channels', async () => {
+		const tracks = await listTracks()
+		expect(tracks).toHaveLength(10)
+		const times = tracks.map((tr) => tr.created_at)
+		expect(times).toEqual([...times].sort().reverse())
+	})
+
+	test('pages past 1000', async () => {
+		const tracks = await listTracks({limit: 1001})
+		expect(tracks).toHaveLength(1001)
+		expect(new Set(tracks.map((tr) => tr.id)).size).toBe(1001)
+	})
+
 	test('throws 404 error for nonexistent channel', async () => {
 		const promise = listTracks({
 			channelSlugs: ['nonexistent-channel-12345']
