@@ -1,12 +1,10 @@
-import {
-	catalogLimit,
-	checkTrackLimit,
-	listTracks,
-	trackSorts
-} from '../../lib/data.js'
+import {listTracks} from '../../lib/data.js'
 import {toJSON, trackToM3U, trackToSQL} from '../../lib/formatters.js'
 import {filterTracksByTags} from '../../lib/tags.js'
 import {parse} from '../../utils.js'
+
+// Columns of the channel_tracks view to sort by
+const sorts = ['created_at', 'updated_at']
 
 function formatTrackSummary(tracks, limit, showSource) {
 	const totalCount = tracks.length
@@ -61,11 +59,12 @@ export default {
 		sort: {
 			type: 'string',
 			default: 'created_at',
-			description: `Column to sort by, descending: ${trackSorts.join(', ')}`
+			description: `Column to sort by, descending: ${sorts.join(', ')}`
 		},
 		limit: {
 			type: 'number',
-			description: `Limit number of results, a whole number from 1 (without --channel: default ${catalogLimit.default}, max ${catalogLimit.max})`
+			description:
+				'Limit number of results, a whole number from 1 (without --channel: default 10, max 1000)'
 		},
 		format: {
 			type: 'string',
@@ -90,7 +89,21 @@ export default {
 				'--tag needs --channel. To search all channels: r4 search #tag'
 			)
 		}
-		checkTrackLimit(values.limit, channelSlugs.length === 0)
+		if (!sorts.includes(values.sort)) {
+			throw new Error(`--sort must be one of: ${sorts.join(', ')}`)
+		}
+		const max = channelSlugs.length ? Infinity : 1000
+		const {limit} = values
+		if (
+			limit !== undefined &&
+			(!Number.isInteger(limit) || limit < 1 || limit > max)
+		) {
+			throw new Error(
+				channelSlugs.length
+					? '--limit must be a whole number from 1'
+					: '--limit must be a whole number from 1 to 1000 without --channel'
+			)
+		}
 
 		// Fetch all tracks from channel(s), don't apply limit yet if filtering by tags
 		let tracks = await listTracks({

@@ -1,7 +1,7 @@
 import {sdk} from '@radio4000/sdk'
 import * as config from './config.js'
 import pLimit from './p-limit-custom.js'
-import {channelSchema, trackColumns, trackSchema} from './schema.js'
+import {channelSchema, trackSchema} from './schema.js'
 
 // ===== HELPERS =====
 
@@ -97,25 +97,9 @@ export async function createChannelBackup(slug) {
 
 // ===== TRACK OPERATIONS =====
 
-// Columns of the channel_tracks view that --sort accepts, newest first
-export const trackSorts = ['created_at', 'updated_at']
-
-export const catalogLimit = {default: 10, max: 1000}
-
-export function checkTrackLimit(limit, global) {
-	if (limit === undefined) return
-	const max = global ? catalogLimit.max : Infinity
-	if (!Number.isInteger(limit) || limit < 1 || limit > max) {
-		throw new Error(
-			global
-				? `--limit must be a whole number from 1 to ${max} without --channel`
-				: '--limit must be a whole number from 1'
-		)
-	}
-}
-
 /**
- * Tracks of the given channels, or of all channels, by a column descending.
+ * Tracks of the given channels, or the 10 latest of all channels, by a column
+ * of the channel_tracks view, descending.
  * @param {{channelSlugs?: string[], limit?: number, sort?: string}} options
  */
 export async function listTracks({
@@ -123,30 +107,26 @@ export async function listTracks({
 	limit,
 	sort = 'created_at'
 } = {}) {
-	if (!trackSorts.includes(sort)) {
-		throw new Error(`--sort must be one of: ${trackSorts.join(', ')}`)
-	}
 	const global = channelSlugs.length === 0
-	if (global) limit ??= catalogLimit.default
-	checkTrackLimit(limit, global)
-	if (!global) await requireChannels(channelSlugs)
+	if (global) limit ??= 10
+	else await requireChannels(channelSlugs)
 
 	const pageSize = 1000
+	const max = limit ?? Infinity
 	const tracks = []
-	while (true) {
-		const size = Math.min(pageSize, (limit ?? Infinity) - tracks.length)
-		let query = sdk.supabase
-			.from('channel_tracks')
-			.select(`${trackColumns},slug`)
+	for (let from = 0; from < max; from += pageSize) {
+		const to = Math.min(from + pageSize, max) - 1
+		let query = sdk.supabase.from('channel_tracks').select()
 		if (!global) query = query.in('slug', channelSlugs)
 		const {data, error} = await query
 			.order(sort, {ascending: false})
 			.order('id', {ascending: false})
-			.range(tracks.length, tracks.length + size - 1)
+			.range(from, to)
 		if (error) throw error
-		for (const row of data) tracks.push(trackSchema.parse(row))
-		if (data.length < size || tracks.length === limit) return tracks
+		tracks.push(...data.map((row) => trackSchema.parse(row)))
+		if (data.length <= to - from) break
 	}
+	return tracks
 }
 
 async function requireChannels(channelSlugs) {

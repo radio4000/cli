@@ -62,8 +62,3 @@ export const trackSchema = z.preprocess(
 // SQL CREATE TABLE schemas
 export const channelSQL = createTable('channels', channelFields)
 export const trackSQL = createTable('tracks', trackFields)
-
-// Columns of the tracks table, to select by name: slug comes from the channel
-export const trackColumns = Object.keys(trackFields)
-	.filter((name) => name !== 'slug')
-	.join(',')
