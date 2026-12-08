@@ -6,7 +6,7 @@ import {parse} from '../../utils.js'
 // Columns of the channel_tracks view to sort by
 const sorts = ['created_at', 'updated_at']
 
-function formatTrackSummary(tracks, limit, showSource) {
+function formatTrackSummary(tracks, limit, sort) {
 	const totalCount = tracks.length
 	const displayLimit = limit || 10
 	const displayTracks = tracks.slice(0, displayLimit)
@@ -25,8 +25,8 @@ function formatTrackSummary(tracks, limit, showSource) {
 
 		displayTracks.forEach((track) => {
 			let line = `${track.title}\n${track.description}\n  ${track.url}`
-			if (showSource) {
-				line += `\n  @${track.slug}, created ${track.created_at}`
+			if (sort) {
+				line += `\n  @${track.slug}, ${sort} ${track[sort]}`
 			}
 			lines.push(line)
 		})
@@ -64,7 +64,7 @@ export default {
 		limit: {
 			type: 'number',
 			description:
-				'Limit number of results, a whole number from 1 (without --channel: default 10, max 1000)'
+				'Limit number of results, a whole number from 1 (default without --channel: 10)'
 		},
 		format: {
 			type: 'string',
@@ -92,17 +92,9 @@ export default {
 		if (!sorts.includes(values.sort)) {
 			throw new Error(`--sort must be one of: ${sorts.join(', ')}`)
 		}
-		const max = channelSlugs.length ? Infinity : 1000
 		const {limit} = values
-		if (
-			limit !== undefined &&
-			(!Number.isInteger(limit) || limit < 1 || limit > max)
-		) {
-			throw new Error(
-				channelSlugs.length
-					? '--limit must be a whole number from 1'
-					: '--limit must be a whole number from 1 to 1000 without --channel'
-			)
+		if (limit !== undefined && !(Number.isInteger(limit) && limit >= 1)) {
+			throw new Error('--limit must be a whole number from 1')
 		}
 
 		// Fetch all tracks from channel(s), don't apply limit yet if filtering by tags
@@ -132,7 +124,11 @@ export default {
 
 		// Format based on requested format
 		if (format === 'text') {
-			return formatTrackSummary(tracks, values.limit, channelSlugs.length === 0)
+			return formatTrackSummary(
+				tracks,
+				values.limit,
+				channelSlugs.length === 0 && values.sort
+			)
 		}
 		if (format === 'sql') {
 			return trackToSQL(tracks)
