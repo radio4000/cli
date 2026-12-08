@@ -3,8 +3,8 @@ import {toJSON, trackToM3U, trackToSQL} from '../../lib/formatters.js'
 import {filterTracksByTags} from '../../lib/tags.js'
 import {parse} from '../../utils.js'
 
-// Columns of the channel_tracks view to sort by
-const sorts = ['created_at', 'updated_at']
+// --sort value: column of the channel_tracks view, like r4 channel list
+const sorts = {created: 'created_at', updated: 'updated_at'}
 
 function formatTrackSummary(tracks, limit, sort) {
 	const totalCount = tracks.length
@@ -58,8 +58,8 @@ export default {
 		},
 		sort: {
 			type: 'string',
-			default: 'created_at',
-			description: `Column to sort by, descending: ${sorts.join(', ')}`
+			default: 'created',
+			description: `Newest first by: ${Object.keys(sorts).join(', ')}`
 		},
 		limit: {
 			type: 'number',
@@ -89,8 +89,9 @@ export default {
 				'--tag needs --channel. To search all channels: r4 search #tag'
 			)
 		}
-		if (!sorts.includes(values.sort)) {
-			throw new Error(`--sort must be one of: ${sorts.join(', ')}`)
+		const sort = sorts[values.sort]
+		if (!sort) {
+			throw new Error(`--sort must be one of: ${Object.keys(sorts).join(', ')}`)
 		}
 		const {limit} = values
 		if (limit !== undefined && !(Number.isInteger(limit) && limit >= 1)) {
@@ -100,7 +101,7 @@ export default {
 		// Fetch all tracks from channel(s), don't apply limit yet if filtering by tags
 		let tracks = await listTracks({
 			channelSlugs,
-			sort: values.sort,
+			sort,
 			limit: tags ? undefined : values.limit
 		})
 
@@ -127,7 +128,7 @@ export default {
 			return formatTrackSummary(
 				tracks,
 				values.limit,
-				channelSlugs.length === 0 && values.sort
+				channelSlugs.length === 0 && sort
 			)
 		}
 		if (format === 'sql') {
@@ -141,7 +142,7 @@ export default {
 
 	examples: [
 		'r4 track list --limit 20',
-		'r4 track list --sort updated_at --limit 20',
+		'r4 track list --sort updated --limit 20',
 		'r4 track list --channel ko002',
 		'r4 track list --channel ko002 --limit 20',
 		'r4 track list --channel ko002 --format json',
