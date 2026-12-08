@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.5.0
 
 - `r4 track list` works without `--channel` (10 latest unless `--limit`), adds `--sort created|updated`, and no longer stops at 4000 tracks
 
