@@ -1,4 +1,9 @@
-import {catalogLimit, checkTrackLimit, listTracks} from '../../lib/data.js'
+import {
+	catalogLimit,
+	checkTrackLimit,
+	listTracks,
+	trackSorts
+} from '../../lib/data.js'
 import {toJSON, trackToM3U, trackToSQL} from '../../lib/formatters.js'
 import {filterTracksByTags} from '../../lib/tags.js'
 import {parse} from '../../utils.js'
@@ -53,6 +58,11 @@ export default {
 			default: false,
 			description: 'Require all tags instead of any tag'
 		},
+		sort: {
+			type: 'string',
+			default: 'created_at',
+			description: `Column to sort by, descending: ${trackSorts.join(', ')}`
+		},
 		limit: {
 			type: 'number',
 			description: `Limit number of results, a whole number from 1 (without --channel: default ${catalogLimit.default}, max ${catalogLimit.max})`
@@ -85,6 +95,7 @@ export default {
 		// Fetch all tracks from channel(s), don't apply limit yet if filtering by tags
 		let tracks = await listTracks({
 			channelSlugs,
+			sort: values.sort,
 			limit: tags ? undefined : values.limit
 		})
 
@@ -121,6 +132,7 @@ export default {
 
 	examples: [
 		'r4 track list --limit 20',
+		'r4 track list --sort updated_at --limit 20',
 		'r4 track list --channel ko002',
 		'r4 track list --channel ko002 --limit 20',
 		'r4 track list --channel ko002 --format json',

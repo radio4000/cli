@@ -97,6 +97,9 @@ export async function createChannelBackup(slug) {
 
 // ===== TRACK OPERATIONS =====
 
+// Columns of the channel_tracks view that --sort accepts, newest first
+export const trackSorts = ['created_at', 'updated_at']
+
 export const catalogLimit = {default: 10, max: 1000}
 
 export function checkTrackLimit(limit, global) {
@@ -112,10 +115,17 @@ export function checkTrackLimit(limit, global) {
 }
 
 /**
- * Tracks of the given channels, or of all channels, by created_at descending.
- * @param {{channelSlugs?: string[], limit?: number}} options
+ * Tracks of the given channels, or of all channels, by a column descending.
+ * @param {{channelSlugs?: string[], limit?: number, sort?: string}} options
  */
-export async function listTracks({channelSlugs = [], limit} = {}) {
+export async function listTracks({
+	channelSlugs = [],
+	limit,
+	sort = 'created_at'
+} = {}) {
+	if (!trackSorts.includes(sort)) {
+		throw new Error(`--sort must be one of: ${trackSorts.join(', ')}`)
+	}
 	const global = channelSlugs.length === 0
 	if (global) limit ??= catalogLimit.default
 	checkTrackLimit(limit, global)
@@ -130,7 +140,7 @@ export async function listTracks({channelSlugs = [], limit} = {}) {
 			.select(`${trackColumns},slug`)
 		if (!global) query = query.in('slug', channelSlugs)
 		const {data, error} = await query
-			.order('created_at', {ascending: false})
+			.order(sort, {ascending: false})
 			.order('id', {ascending: false})
 			.range(tracks.length, tracks.length + size - 1)
 		if (error) throw error

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `r4 track list` works without `--channel`: tracks of all channels, 10 by default, at most 1000
+- `r4 track list --sort created_at|updated_at`, by that column descending; `created_at` is the default
 - `r4 track list --channel` returns all tracks of channels with more than 4000; it stopped at 4000
 
 ## 2.4.0
