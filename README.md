@@ -11,11 +11,9 @@ r4 help
 Here's a quick overview:
 
 ```bash
-r4 channel list --limit 10
-r4 channel list --sort created --limit 5           # Newest channels
+r4 channel list --sort created --limit 5
 r4 channel view ko002
-r4 track list --limit 5
-r4 track list --channel ko002
+r4 track list --sort updated_at --limit 5
 r4 track list --channel ko002 --tag jazz,ambient
 r4 download ko002                                     # downloads to ./ko002/
 r4 download ko002 --base-url https://cdn.example.com  # absolute URLs in download.json
