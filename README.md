@@ -37,7 +37,7 @@ r4 track list --channel ko002 --format sql | sqlite3 my.db
 
 Most commands support a  `--format` flag to print human-readable text, json or SQL.
 
-Without `--channel`, `r4 track list` reads all public channels and returns 10 tracks unless you pass `--limit`, a whole number from 1 to 1000. `--tag` needs `--channel`. `--sort created` (the default) orders by when a track was made; `--sort added` by when it was added to its channel, and adds `added_at`. Both work with or without `--channel`.
+Without `--channel`, `r4 track list` reads all public channels and returns 10 tracks unless you pass `--limit`, a whole number from 1 to 1000. `--tag` needs `--channel`. `--sort created` (the default) orders by when a track was made; `--sort added` by when it was added to its channel. Both work with or without `--channel`.
 
 > For the `r4 download` command to work, make sure [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) is installed.
 

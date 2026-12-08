@@ -141,7 +141,7 @@ export async function listTracks({
 			? sdk.supabase
 					.from('channel_track')
 					.select(
-						`added_at:created_at, channel:channels!inner(slug), track:tracks!inner(${trackColumns})`
+						`channel:channels!inner(slug), track:tracks!inner(${trackColumns})`
 					)
 			: sdk.supabase.from('channel_tracks').select(`${trackColumns},slug`)
 		if (!global) {
@@ -155,10 +155,7 @@ export async function listTracks({
 		for (const row of data) {
 			tracks.push(
 				added
-					? {
-							...trackSchema.parse({...row.track, slug: row.channel.slug}),
-							added_at: row.added_at
-						}
+					? trackSchema.parse({...row.track, slug: row.channel.slug})
 					: trackSchema.parse(row)
 			)
 		}

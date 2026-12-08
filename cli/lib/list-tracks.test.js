@@ -57,9 +57,6 @@ test('--channel text output is unchanged: no channel or date line', async () => 
 test('--sort added pages past 1000 and stops at a short page', async () => {
 	const page = (n, from) =>
 		Array.from({length: n}, (_, i) => ({
-			added_at: new Date(
-				Date.UTC(2026, 0, 1) - (from + i) * 1000
-			).toISOString(),
 			channel: {slug: 'oskar'},
 			track: track(`t${from + i}`, '2020-01-01T00:00:00+00:00')
 		}))

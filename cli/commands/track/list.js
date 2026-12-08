@@ -28,11 +28,8 @@ function formatTrackSummary(tracks, limit, showSource) {
 		displayTracks.forEach((track) => {
 			// Format single track inline (title + description + url)
 			let line = `${track.title}\n${track.description}\n  ${track.url}`
-			if (showSource || track.added_at) {
-				const when = track.added_at
-					? `added ${track.added_at}`
-					: `created ${track.created_at}`
-				line += `\n  @${track.slug}, ${when}`
+			if (showSource) {
+				line += `\n  @${track.slug}, created ${track.created_at}`
 			}
 			lines.push(line)
 		})
@@ -66,7 +63,7 @@ export default {
 		sort: {
 			type: 'string',
 			default: 'created',
-			description: `Newest first by: ${trackSorts.join(', ')}, with or without --channel. created is when the track was made; added is when it was added to its channel (adds added_at)`
+			description: `Newest first by: ${trackSorts.join(', ')}, with or without --channel. created is when the track was made; added is when it was added to its channel`
 		},
 		limit: {
 			type: 'number',

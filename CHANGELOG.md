@@ -3,7 +3,7 @@
 ## Unreleased
 
 - `r4 track list` without `--channel` lists the newest tracks across all public channels (10 by default, at most 1000)
-- `r4 track list --sort added` lists tracks by when they were added to a channel, which differs from when the track was made for a track added to a channel later. Each track gets an `added_at` field. The default stays `--sort created`.
+- `r4 track list --sort added` lists tracks by when they were added to a channel, which differs from when the track was made for a track added to a channel later. The default stays `--sort created`.
 - `r4 track list --channel` returns all tracks of channels with more than 4000; it stopped at 4000
 
 ## 2.4.0
