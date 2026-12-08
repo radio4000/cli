@@ -1,9 +1,4 @@
-import {
-	catalogLimit,
-	checkTrackLimit,
-	listTracks,
-	trackSorts
-} from '../../lib/data.js'
+import {catalogLimit, checkTrackLimit, listTracks} from '../../lib/data.js'
 import {toJSON, trackToM3U, trackToSQL} from '../../lib/formatters.js'
 import {filterTracksByTags} from '../../lib/tags.js'
 import {parse} from '../../utils.js'
@@ -26,7 +21,6 @@ function formatTrackSummary(tracks, limit, showSource) {
 		}
 
 		displayTracks.forEach((track) => {
-			// Format single track inline (title + description + url)
 			let line = `${track.title}\n${track.description}\n  ${track.url}`
 			if (showSource) {
 				line += `\n  @${track.slug}, created ${track.created_at}`
@@ -40,14 +34,13 @@ function formatTrackSummary(tracks, limit, showSource) {
 
 export default {
 	description:
-		'List the newest tracks of channel(s), or of all public channels without --channel',
+		'List tracks of channel(s), or of all channels without --channel',
 
 	options: {
 		channel: {
 			type: 'string',
 			multiple: true,
-			description:
-				'Channel slug(s) to list tracks from (default: all public channels)'
+			description: 'Channel slug(s) to list tracks from (default: all channels)'
 		},
 		tag: {
 			type: 'string',
@@ -59,11 +52,6 @@ export default {
 			type: 'boolean',
 			default: false,
 			description: 'Require all tags instead of any tag'
-		},
-		sort: {
-			type: 'string',
-			default: 'created',
-			description: `Newest first by: ${trackSorts.join(', ')}, with or without --channel. created is when the track was made; added is when it was added to its channel`
 		},
 		limit: {
 			type: 'number',
@@ -79,21 +67,13 @@ export default {
 	async run(argv) {
 		const {values} = parse(argv, this.options)
 
-		const channelSlugs = values.channel
-			? Array.isArray(values.channel)
-				? values.channel
-				: [values.channel]
-			: []
+		const channelSlugs = values.channel ?? []
 
 		// Default to text for TTY (human), json when piped (machine)
 		const isTTY = Boolean(process.stdout.isTTY)
 		const format = values.format || (isTTY ? 'text' : 'json')
 
-		const tags = values.tag
-			? Array.isArray(values.tag)
-				? values.tag
-				: [values.tag]
-			: null
+		const tags = values.tag ?? null
 		const matchAll = values['match-all'] || false
 		if (tags && channelSlugs.length === 0) {
 			throw new Error(
@@ -105,7 +85,6 @@ export default {
 		// Fetch all tracks from channel(s), don't apply limit yet if filtering by tags
 		let tracks = await listTracks({
 			channelSlugs,
-			sort: values.sort,
 			limit: tags ? undefined : values.limit
 		})
 
@@ -141,10 +120,8 @@ export default {
 	},
 
 	examples: [
-		'r4 track list --sort added --limit 1',
 		'r4 track list --limit 20',
 		'r4 track list --channel ko002',
-		'r4 track list --channel ko002 --sort added',
 		'r4 track list --channel ko002 --limit 20',
 		'r4 track list --channel ko002 --format json',
 		'r4 track list --channel ko002 --format sql',

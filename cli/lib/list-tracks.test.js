@@ -54,20 +54,15 @@ test('--channel text output is unchanged: no channel or date line', async () => 
 	)
 })
 
-test('--sort added pages past 1000 and stops at a short page', async () => {
+test('pages past 1000 and stops at a short page', async () => {
 	const page = (n, from) =>
-		Array.from({length: n}, (_, i) => ({
-			channel: {slug: 'oskar'},
-			track: track(`t${from + i}`, '2020-01-01T00:00:00+00:00')
-		}))
+		Array.from({length: n}, (_, i) =>
+			track(`t${from + i}`, '2020-01-01T00:00:00+00:00')
+		)
 	const requests = fakeDatabase([page(1000, 0), page(3, 1000)])
-	const tracks = await listTracks({
-		channelSlugs: ['oskar'],
-		sort: 'added',
-		limit: 1500
-	})
+	const tracks = await listTracks({channelSlugs: ['oskar'], limit: 1500})
 	expect(tracks).toHaveLength(1003)
-	const links = requests.filter((u) => u.pathname.endsWith('/channel_track'))
-	expect(links.map((u) => u.searchParams.get('offset'))).toEqual(['0', '1000'])
-	expect(links[1].searchParams.get('limit')).toBe('500')
+	const reads = requests.filter((u) => u.pathname.endsWith('/channel_tracks'))
+	expect(reads.map((u) => u.searchParams.get('offset'))).toEqual(['0', '1000'])
+	expect(reads[1].searchParams.get('limit')).toBe('500')
 })

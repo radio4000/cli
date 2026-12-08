@@ -97,9 +97,6 @@ export async function createChannelBackup(slug) {
 
 // ===== TRACK OPERATIONS =====
 
-// created: when the track was made. added: when it was added to its channel.
-export const trackSorts = ['created', 'added']
-
 export const catalogLimit = {default: 10, max: 1000}
 
 export function checkTrackLimit(limit, global) {
@@ -115,50 +112,29 @@ export function checkTrackLimit(limit, global) {
 }
 
 /**
- * Tracks, newest first, of the given channels or of all public channels.
- * @param {{channelSlugs?: string[], limit?: number, sort?: 'created' | 'added'}} options
+ * Tracks of the given channels, or of all channels, by created_at descending.
+ * @param {{channelSlugs?: string[], limit?: number}} options
  */
-export async function listTracks({
-	channelSlugs = [],
-	sort = 'created',
-	limit
-} = {}) {
-	if (!trackSorts.includes(sort)) {
-		throw new Error(`Unknown sort: ${sort}. Use ${trackSorts.join(' or ')}.`)
-	}
+export async function listTracks({channelSlugs = [], limit} = {}) {
 	const global = channelSlugs.length === 0
 	if (global) limit ??= catalogLimit.default
 	checkTrackLimit(limit, global)
 	if (!global) await requireChannels(channelSlugs)
 
-	// added reads the links, whose created_at is when a track was added.
-	const added = sort === 'added'
 	const pageSize = 1000
 	const tracks = []
 	while (true) {
 		const size = Math.min(pageSize, (limit ?? Infinity) - tracks.length)
-		let query = added
-			? sdk.supabase
-					.from('channel_track')
-					.select(
-						`channel:channels!inner(slug), track:tracks!inner(${trackColumns})`
-					)
-			: sdk.supabase.from('channel_tracks').select(`${trackColumns},slug`)
-		if (!global) {
-			query = query.in(added ? 'channel.slug' : 'slug', channelSlugs)
-		}
+		let query = sdk.supabase
+			.from('channel_tracks')
+			.select(`${trackColumns},slug`)
+		if (!global) query = query.in('slug', channelSlugs)
 		const {data, error} = await query
 			.order('created_at', {ascending: false})
-			.order(added ? 'track_id' : 'id', {ascending: false})
+			.order('id', {ascending: false})
 			.range(tracks.length, tracks.length + size - 1)
 		if (error) throw error
-		for (const row of data) {
-			tracks.push(
-				added
-					? trackSchema.parse({...row.track, slug: row.channel.slug})
-					: trackSchema.parse(row)
-			)
-		}
+		for (const row of data) tracks.push(trackSchema.parse(row))
 		if (data.length < size || tracks.length === limit) return tracks
 	}
 }
