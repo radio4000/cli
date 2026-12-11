@@ -5,7 +5,7 @@
     "": {
       "name": "r4",
       "dependencies": {
-        "@radio4000/sdk": "^0.9.0",
+        "@radio4000/sdk": "^0.9.1",
         "ffmetadata": "^1.7.0",
         "filenamify": "^7.0.3",
         "get-artist-title": "^1.3.1",
@@ -36,7 +36,7 @@
 
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.5.15", "", { "os": "win32", "cpu": "x64" }, "sha512-yAzh4UqEImV6Hcy0zjUqNfJAsUhoD64FBQCdTG8Md/Z2wQeVP/ZmJ3XRYAs1g8J9fjTFyl2fCtc5FB5til47+g=="],
 
-    "@radio4000/sdk": ["@radio4000/sdk@0.9.0", "", { "dependencies": { "@supabase/supabase-js": "^2.118.0" } }, "sha512-82bezCFKVwBYF9qtbfAca1rG3BSNNsd7ionj/dFH8KbueBYrPGYLcoOx38HEgbcUTRqi20ZbyU6bp1hEQBqWCQ=="],
+    "@radio4000/sdk": ["@radio4000/sdk@0.9.1", "", { "dependencies": { "@supabase/supabase-js": "^2.118.0" } }, "sha512-/N0b6ZZCLPXdTcPAH51kgN5jR539pkTzMLpHp4rp+fcVmxv73duGe474WLcxBa3AKQCU/IyUjeXMLwYPBBHOWA=="],
 
     "@supabase/auth-js": ["@supabase/auth-js@2.119.0", "", { "dependencies": { "tslib": "2.8.1" } }, "sha512-WI7KqJRxqZjm77PlRO/VfKretL4SG8g8stWfBmpyx9To+fFapZlSbXA8QkduoMvr72rRpIF24ZLrjktBrp+ZFA=="],
 
