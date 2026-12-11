@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.1
+
+- `r4 channel backup` gets every track of channels with more than 4000 (sdk 0.9.1)
+
 ## 2.5.0
 
 - `r4 track list` works without `--channel` (10 latest unless `--limit`), adds `--sort created|updated`, and no longer stops at 4000 tracks
